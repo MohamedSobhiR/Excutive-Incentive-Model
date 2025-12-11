@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Incentive Model</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .card {
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+            cursor: pointer;
+        }
+        .card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+        .card.selected {
+            border-bottom: 6px solid #ef4444; /* Highlight selected model */
+            transform: scale(1.02);
+            box-shadow: 0 20px 25px -5px rgba(239, 68, 68, 0.1), 0 8px 10px -6px rgba(239, 68, 68, 0.1);
+        }
+        .pro-list li::before {
+            content: '✅';
+            margin-left: 0.5rem;
+        }
+        .con-list li::before {
+            content: '❌';
+            margin-left: 0.5rem;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="text-center mb-10 relative">
+            <!-- Logo container (Top Left - adapted for RTL) -->
+            <div class="absolute left-0 top-0 mt-2 mr-2 md:mr-0 md:mt-0">
+                <img src="https://placehold.co/60x60/3b82f6/FFFFFF?text=LOGO" alt="شعار الشركة" class="h-10 w-10 md:h-12 md:w-12 rounded-full border-2 border-blue-600">
+            </div>
+            
+            <h1 class="text-3xl md:text-4xl font-extrabold text-blue-800 mb-2" style="direction: ltr;">Executive Incentive Model</h1>
+            <p class="text-gray-600 text-lg">أداة تفاعلية لتحليل هيكل المكافآت بناءً على الراتب الشهري وعامل الحافز.</p>
+        </header>
+        
+        <!-- Sector Selection -->
+        <div class="card p-6 mb-10 border-t-4 border-red-500 bg-red-50">
+            <h2 class="text-xl font-bold text-red-700 mb-4 border-b pb-2">🎯 اختيار القطاع التشغيلي</h2>
+            <div>
+                <label for="sectorSelector" class="block text-sm font-medium text-gray-700 mb-1">اختر القطاع الذي يعمل به المدير التنفيذي:</label>
+                <select id="sectorSelector" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500" onchange="switchSector()">
+                    <option value="contracting">1. قطاع المقاولات والخرسانة الجاهزة</option>
+                    <option value="education">2. قطاع المدارس والقطاع التعليمي</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Input and Automatic Calculation Section -->
+        <div class="card p-6 mb-10 border-t-4 border-blue-500">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">المدخلات الأساسية والمزايا الآلية</h2>
+            
+            <!-- NEW: Salary Benchmark -->
+            <div id="salaryBenchmark" class="p-3 mb-4 bg-yellow-50 border border-yellow-300 rounded-lg text-sm text-gray-700">
+                <p class="font-semibold text-yellow-800">📌 معيار الراتب الشهري (السعودية):</p>
+                <p id="benchmarkText">
+                    في قطاع المقاولات، يبلغ متوسط الراتب الأساسي الشهري للمدير التنفيذي (CEO) حوالي 75,000 ريال سعودي.
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Input 1: Basic Salary -->
+                <div>
+                    <label for="basicSalary" class="block text-sm font-medium text-gray-700 mb-1">1. الراتب الأساسي الشهري (SAR)</label>
+                    <input type="number" id="basicSalary" min="1000" value="50000" style="direction: ltr;"
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-right"
+                           oninput="updateCalculations()">
+                </div>
+                <!-- Input 2: Incentive Multiplier -->
+                <div>
+                    <label for="multiplier" class="block text-sm font-medium text-gray-700 mb-1">2. عامل الحافز السنوي (من 1 إلى 10)</label>
+                    <input type="number" id="multiplier" min="1" max="10" value="5" style="direction: ltr;"
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-right"
+                           oninput="updateCalculations()">
+                </div>
+                <!-- Automatic Calculation Results -->
+                <div class="space-y-3 p-4 bg-blue-50 rounded-lg md:col-span-1">
+                    <h3 class="font-semibold text-blue-700">المُستحقات المحتسبة آلياً:</h3>
+                    <p class="text-sm">
+                        <span class="font-medium">بدل السكن (25%):</span>
+                        <span id="housingAllowance" class="font-bold text-blue-900 mr-2"></span> ريال سنوياً
+                    </p>
+                    <p class="text-sm">
+                        <span class="font-medium">بدل المواصلات (10%):</span>
+                        <span id="transportAllowance" class="font-bold text-blue-900 mr-2"></span> ريال سنوياً
+                    </p>
+                    <p class="text-sm">
+                        <span class="font-medium">💰 الحافز السنوي المُستهدف:</span>
+                        <span id="targetAnnualBonus" class="text-lg font-extrabold text-green-700 mr-2"></span> ريال
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI Section: Key Performance Indicators for Executive Director -->
+        <div class="card p-6 mb-10 bg-indigo-50 border-t-4 border-indigo-700">
+            <h2 class="text-xl font-bold text-indigo-800 mb-4 border-b border-indigo-200 pb-2">
+                مؤشرات الأداء الرئيسية (KPIs) النموذجية للمدير التنفيذي في قطاع <span id="currentSectorName" class="font-extrabold">المقاولات والخرسانة</span>
+            </h2>
+            <p class="text-gray-700 mb-6">
+                تُستخدم هذه المؤشرات لتقييم أداء المدير التنفيذي بفعالية من خلال مجموعة من المؤشرات التي تعكس أهداف الشركة الاستراتيجية والتشغيلية:
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="kpiContainer">
+                <!-- KPIs will be dynamically loaded here -->
+            </div>
+        </div>
+        <!-- End KPI Section -->
+
+        <!-- Models Comparison Section -->
+        <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center md:text-right">نماذج الحوافز التنفيذية المقترحة (اختر النموذج الأنسب)</h2>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6" id="modelCardsContainer">
+            <!-- Model cards will be dynamically loaded here -->
+        </div>
+        
+        <!-- Model Usage Analysis Section -->
+        <div class="card p-6 mt-10 border-t-4 border-indigo-500 bg-indigo-50">
+            <h2 class="text-xl font-bold text-indigo-800 mb-4 flex items-center">
+                📊 تحليل نسب الاستخدام والنجاح العالمي
+            </h2>
+            <p class="text-gray-700 mb-4">
+                مقارنة بين شيوع استخدام النماذج (الاستخدام) ومدى فعاليتها في تحقيق الأهداف المرجوة (النجاح) في قطاع <span id="usageSectorName" class="font-extrabold text-indigo-900">المقاولات والخرسانة</span>.
+            </p>
+            <div class="w-full h-80">
+                <canvas id="usageChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- LLM Feature Section (Gemini) -->
+        <div class="card p-6 mt-10 border-t-4 border-red-500">
+            <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <svg class="w-6 h-6 ml-2 text-red-600" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-5.402-7.587a1 1 0 00-.776 1.62l1.624 1.624a1 1 0 001.414 0l1.624-1.624a1 1 0 00-.776-1.62H4.598zm10.804 0a1 1 0 00-.776 1.62l1.624 1.624a1 1 0 001.414 0l1.624-1.624a1 1 0 00-.776-1.62h-3.086zM9 10a1 1 0 011-1h.01a1 1 0 011 1V14a1 1 0 11-2 0v-4z" clip-rule="evenodd"></path></svg>
+                ✨ توصيات استراتيجية مدعومة بالذكاء الاصطناعي (Gemini)
+            </h2>
+            <p class="text-gray-600 mb-4">احصل على تحليل فوري للنموذج المختار وتوصيات من مجلس الإدارة، بالإضافة إلى مؤشرات الأداء الرئيسية عالية المخاطر التي يجب مراقبتها في قطاع <span id="currentSectorNameAI" class="font-extrabold">المقاولات والخرسانة</span>.</p>
+            
+            <button id="recommendationButton" onclick="getStrategicRecommendations()" 
+                    class="w-full md:w-auto px-6 py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition duration-200 shadow-md flex items-center justify-center">
+                <span class="ml-2">✨ احصل على توصيات استراتيجية</span>
+                <svg id="loadingSpinner" class="animate-spin h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+            </button>
+            
+            <!-- Output Area -->
+            <div id="recommendationOutput" class="mt-6 p-4 bg-gray-100 rounded-lg border border-gray-300 min-h-[100px] text-gray-700">
+                <p id="outputMessage">الرجاء اختيار نموذج حوافز من الأعلى ثم النقر على زر "احصل على توصيات استراتيجية"...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global State and Constants
+        let charts = {};
+        let currentTargetBonus = 0;
+        let selectedModelId = 4; // Default to Compound Model
+        let selectedSector = 'contracting'; // Default sector
+        
+        const apiKey = ""; // API Key placeholder for Gemini
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        // Fictional Model Usage and Success Data (Percentages)
+        const modelUsageData = {
+            'contracting': {
+                name: 'المقاولات والخرسانة',
+                labels: ['EVA-Based', 'ABSCM', 'Relative Performance', 'Compound (EVA + ABSCM)'],
+                usage: [35, 30, 10, 25], // Updated Usage percentage
+                success: [78, 72, 80, 90] // Updated Success rate percentage (hypothetical)
+            },
+            'education': {
+                name: 'المدارس والقطاع التعليمي',
+                labels: ['EVA-M', 'ABSCM', 'Relative Performance', 'Compound (EVA + ABSCM)'],
+                usage: [12, 45, 8, 35], // Updated Usage percentage
+                success: [65, 82, 75, 94] // Updated Success rate percentage (hypothetical)
+            }
+        };
+
+        // NEW: Salary Benchmarks in SAR/month (Base Salary Only)
+        const salaryBenchmarks = {
+            'contracting': "75,000 ريال سعودي",
+            'education': "60,000 ريال سعودي"
+        };
+
+
+        // --- SECTOR AND MODEL DATA STRUCTURE ---
+        const sectorData = {
+            'contracting': {
+                name: 'المقاولات والخرسانة',
+                kpis: [
+                    { title: 'الأداء المالي', iconColor: 'indigo-600', items: [
+                        'صافي الربح (Net Profit Margin): نسبة الأرباح المحققة.',
+                        'النمو في الإيرادات (Revenue Growth): قياس نمو المبيعات السنوية أو ربع السنوية.',
+                        'التدفق النقدي التشغيلي (Operating Cash Flow): كفاءة تحصيل واستخدام النقد.',
+                        'العائد على رأس المال المستثمر (ROIC): فعالية استثمار رأس المال.'
+                    ]},
+                    { title: 'الأداء التشغيلي', iconColor: 'indigo-600', items: [
+                        'نسبة تسليم المشاريع في الوقت المحدد (On-Time Project Delivery Rate).',
+                        'تكلفة الإنتاج للوحدة (Unit Production Cost) في الخرسانة الجاهزة.',
+                        'معدل حوادث السلامة (Safety Incident Rate): مؤشر حاسم في قطاع المقاولات.'
+                    ]},
+                    { title: 'الأداء الاستراتيجي والسوقي', iconColor: 'indigo-600', items: [
+                        'الحصة السوقية (Market Share).',
+                        'رضا العملاء (Customer Satisfaction Index) ونسبة تكرار التعامل.',
+                        'معدل تنفيذ الأهداف الاستراتيجية (Strategic Goal Implementation Rate).'
+                    ]},
+                    { title: 'الموارد البشرية', iconColor: 'indigo-600', items: [
+                        'معدل دوران الموظفين الرئيسيين (Key Employee Turnover).',
+                        'الالتزام ببرامج السعودة (Nitaqat Compliance).'
+                    ]}
+                ],
+                models: {
+                    1: { // EVA
+                        name: "النموذج الأول (القيمة الاقتصادية المُضافة - EVA)",
+                        focus: "خلق قيمة تتجاوز تكلفة رأس المال، والكفاءة الرأسمالية (Capital Efficiency) واستخدام الأصول.",
+                        allocation: { Cash: 60, Deferred: 40 },
+                        pros: ["يحفز الكفاءة الرأسمالية: يدفع المدير لاستخدام أصول الشركة بأعلى كفاءة.", "مواءمة مثالية: يضمن أن القرارات تخلق قيمة تفوق تكلفة التمويل.", "ضمان الاستدامة: نظام حساب المكافأة المُؤجل يمنع اتخاذ قرارات قصيرة الأجل."],
+                        cons: ["التعقيد: يصعب فهمه وتطبيقه دون نظام محاسبي متقدم ودقيق (WACC).", "التركيز على الماضي: يقيس الأداء المالي، وقد يتجاهل الجوانب الاستراتيجية.", "التأثير الخارجي: يمكن أن يتأثر بعوامل خارجة عن سيطرة المدير التنفيذي."],
+                        structure: `
+                            <p class="font-semibold text-purple-800">هيكل المكافأة:</p>
+                            <ul class="list-disc pr-5 text-sm space-y-1">
+                                <li>المكافأة ترتبط مباشرة بتحقيق $EVA$.</li>
+                                <li><strong>آلية الصرف:</strong> 60% صرف فوري نقدي، 40% مكافأة مُؤجلة (Bonus Bank) لربط الأداء طويل الأمد.</li>
+                            </ul>
+                        `,
+                        kpi_weights: null // No specific KPI table for pure EVA
+                    },
+                    2: { // ABSCM
+                        name: "النموذج الثاني (مصفوفة الأهداف المتوازنة المُعدلة - ABSCM)",
+                        focus: "التوازن بين الأهداف المالية والتشغيلية والجودة والسلامة، وتحقيق أهداف قصيرة ومتوسطة الأجل.",
+                        allocation: { Financial: 40, Operational: 30, Market: 20, Strategic: 10 },
+                        pros: ["الشمول والتوازن: يمنع التركيز على الربح قصير الأجل على حساب الجودة والسلامة.", "ملاءمة القطاع: يركز على الكفاءة التشغيلية والجودة (30%)، وهي عوامل حاسمة.", "مرونة التخصيص: يمكن تعديل الأوزان بناءً على مرحلة نمو الشركة."],
+                        cons: ["مخاطر التقييم الذاتي: قد يكون من الصعب وضع مقاييس كمية دقيقة لبعض الأهداف.", "التعقيد الإداري: يتطلب نظام قوي لجمع البيانات وقياس الأداء بدقة.", "تشتيت التركيز: قد يجد المدير صعوبة في التركيز على أربعة محاور مختلفة في آن واحد."],
+                        structure: `
+                            <p class="font-semibold text-teal-800">توزيع الأوزان:</p>
+                            <ul class="list-disc pr-5 text-sm space-y-1">
+                                <li><strong>40%</strong>: مالي، <strong>30%</strong>: تشغيلي، <strong>20%</strong>: السوق/العملاء، <strong>10%</strong>: استراتيجي.</li>
+                                <li>يتم تطبيق عامل تصحيح (Clawback) إذا تدنت معايير السلامة/الجودة.</li>
+                            </ul>
+                        `,
+                        kpi_weights: {
+                            title: 'تحديد الوزن الأمثل للـ KPIs الداخلية (مثال):',
+                            headers: ['المحور الرئيسي (الوزن من 100%)', 'المؤشر (KPI)', 'الوزن الداخلي الموصى به (من وزن المحور)'],
+                            rows: [
+                                { axis: 'المالي (40%)', data: [
+                                    { kpi: 'هامش الربح التشغيلي', weight: '60%' },
+                                    { kpi: 'التدفق النقدي الحر', weight: '40%' }
+                                ]},
+                                { axis: 'التشغيلي (30%)', data: [
+                                    { kpi: 'كفاءة استخدام أسطول النقل', weight: '40%' },
+                                    { kpi: 'معدل إصابات العمل (LTI)', weight: '30%' },
+                                    { kpi: 'مؤشر جودة المنتج', weight: '30%' }
+                                ]}
+                            ]
+                        }
+                    },
+                    3: { // Relative
+                        name: "النموذج الثالث (الأداء النسبي والمكافآت المشروطة)",
+                        focus: "التفوق على المنافسين والأداء النسبي المشروط، وتحقيق نتائج استثنائية (Exceptional Results).",
+                        allocation: { Internal: 50, Relative: 50 },
+                        pros: ["الحيادية: يزيل تأثير ظروف السوق العامة (يكافئ الأداء حتى في الأسواق المتدهورة).", "مكافأة التأثير: المكافآت المشروطة تركز على النتائج الاستثنائية التي تغير مسار الشركة.", "التفوق التنافسي: يضمن سعي المدير لتجاوز أداء السوق والمنافسين."],
+                        cons: ["صعوبة المقارنة: قد يكون من الصعب الحصول على بيانات مالية موثوقة للمنافسين.", "التركيز الخارجي المفرط: قد يؤدي إلى قرارات مبالغ فيها فقط للتفوق على المنافسين.", "فترة الأداء الطويلة: تتطلب وجود المدير التنفيذي لمدة طويلة (3-5 سنوات)."],
+                        structure: `
+                            <p class="font-semibold text-orange-800">آلية العمل (الأداء المزدوج):</p>
+                            <ul class="list-disc pr-5 text-sm space-y-1">
+                                <li>المكافأة مربوطة بشرطين: تحقيق هدف داخلي (مثل 90% من صافي الربح) والأداء النسبي (أفضل 50% من النظراء).</li>
+                                <li>تُمنح مكافآت مشروطة لأهداف استراتيجية فارقة (مثل الفوز بعقد عملاق).</li>
+                            </ul>
+                        `,
+                        kpi_weights: null // No specific KPI table for Relative Performance model
+                    },
+                    4: { // Compound
+                        name: "النموذج المُركب (EVA + ABSCM)",
+                        focus: "التوازن بين الربحية الحالية (EVA) والجودة والنمو طويل الأجل (ABSCM)، والتحوط من مخاطر السلامة والجودة.",
+                        allocation: { EVA: 40, ABSCM_Ops: 30, ABSCM_Quality: 20, ABSCM_Growth: 10 },
+                        pros: ["التركيز على القيمة (EVA): يضمن خلق قيمة حقيقية للمساهمين تتجاوز تكلفة التمويل.", "التوازن الاستراتيجي (ABSCM): يمنع التوفير على حساب الجودة، السلامة، وتطوير المصانع.", "الاستدامة (التأجيل): 40% من المكافأة تُصرف بعد سنتين أو ثلاث لضمان الالتزام طويل الأمد.", "التحوط من المخاطر: شرط التصفية (Gate) يصفر المكافأة في حال الإخلال بالجودة أو السلامة."],
+                        cons: ["التعقيد المرتفع: يجمع تعقيد EVA مع تعقيد ABSCM في هيكل واحد.", "نظام قياس مكثف: يتطلب نظام قياس ومتابعة شامل ومستمر لجميع المؤشرات."],
+                        structure: `
+                            <p class="font-semibold text-blue-800">هيكل المكافأة:</p>
+                            <ul class="list-disc pr-5 text-sm space-y-1">
+                                <li><strong>40%</strong>: حافز الكفاءة المالية (EVA).</li>
+                                <li><strong>60%</strong>: حافز الأداء الاستراتيجي والتشغيلي (ABSCM).</li>
+                                <li><strong>شرط التصفية:</strong> يصفر مكافأة ABSCM في حال الإخلال بالجودة أو السلامة (مثل ارتفاع LTI).</li>
+                            </ul>
+                        `,
+                        kpi_weights: {
+                            title: 'تحديد الوزن الأمثل للـ KPIs الداخلية (مثال للقسم الثاني 60%):',
+                            headers: ['المحور الفرعي (الوزن من 60%)', 'المؤشر (KPI)', 'الوزن الداخلي الموصى به'],
+                            rows: [
+                                { axis: 'أ. التشغيل والكفاءة (30%)', data: [
+                                    { kpi: 'تكلفة الإنتاج للطن', weight: '50%' },
+                                    { kpi: 'معدل استغلال الأسطول', weight: '50%' }
+                                ]},
+                                { axis: 'ب. الجودة والسلامة (20%)', data: [
+                                    { kpi: 'مؤشر السلامة (LTI = 0)', weight: '60%' },
+                                    { kpi: 'مؤشر جودة المنتج', weight: '40%' }
+                                ]}
+                            ]
+                        }
+                    }
+                }
+            },
+            'education': {
+                name: 'المدارس والقطاع التعليمي',
+                kpis: [
+                    { title: 'الأداء المالي والاستدامة', iconColor: 'indigo-600', items: [
+                        'هامش الربح التشغيلي (Operating Margin): لضمان استمرار الجودة.',
+                        'نمو الإيرادات من التسجيل (Enrollment Revenue Growth).',
+                        'تكلفة الطالب الواحد (Cost Per Student) مع الحفاظ على الجودة.',
+                        'معدل تحصيل المصروفات الدراسية.'
+                    ]},
+                    { title: 'الجودة والنتائج الأكاديمية', iconColor: 'indigo-600', items: [
+                        'معدل إنجاز الطالب في الاختبارات الوطنية/المعيارية (Standardized Tests).',
+                        'معدل استبقاء المعلمين (Teacher Retention Rate).',
+                        'حالة الاعتماد الأكاديمي (Accreditation Status) والامتثال لـ ETEC.'
+                    ]},
+                    { title: 'السوق والنمو', iconColor: 'indigo-600', items: [
+                        'معدل نمو التسجيل الإجمالي (Gross Enrollment Growth).',
+                        'مؤشر رضا أولياء الأمور (Parent Satisfaction Index - PSI).',
+                        'معدل استبقاء الطلاب (Student Retention Rate).'
+                    ]},
+                    { title: 'الموارد البشرية والامتثال', iconColor: 'indigo-600', items: [
+                        'نسبة الكادر التعليمي السعودي (Saudization).',
+                        'معدل دوران الموظفين الرئيسيين (Key Employee Turnover).',
+                        'إتمام مبادرات التحول الرقمي والتدريب.'
+                    ]}
+                ],
+                models: {
+                    1: { // EVA for Education
+                        name: "النموذج الأول (حافز القيمة التشغيلية المُعدلة - EVA-M)",
+                        focus: "خلق استدامة مالية وكفاءة في استخدام الموارد المدرسية (المباني والكوادر) لتعظيم الربح التشغيلي بعد خصم تكلفة رأس المال العامل.",
+                        allocation: { Cash: 65, Deferred: 35 },
+                        pros: ["يربط المكافأة بالكفاءة التشغيلية والمالية للمدرسة.", "يشجع على الاستثمار في الموارد التي تزيد الكفاءة (مثل التقنية).", "يضمن الاستدامة طويلة الأمد للمؤسسة التعليمية."],
+                        cons: ["قد يركز على خفض التكاليف على حساب الجودة الأكاديمية (ما لم يُعدّل).", "يتطلب نظام محاسبي دقيق لحساب تكلفة رأس المال العامل.", "قد يتأثر بتغيرات أسعار الرسوم الحكومية أو المنافسة بشكل كبير."],
+                        structure: `
+                            <p class="font-semibold text-purple-800">هيكل المكافأة:</p>
+                            <ul class="list-disc pr-5 text-sm space-y-1">
+                                <li>المكافأة ترتبط بالـ $EVA$ المُعدل (القيمة التشغيلية المُضافة).</li>
+                                <li><strong>آلية الصرف:</strong> 65% صرف فوري نقدي، 35% مكافأة مُؤجلة لربط الأداء بـ 3 سنوات دراسية.</li>
+                            </ul>
+                        `,
+                        kpi_weights: null
+                    },
+                    2: { // ABSCM for Education
+                        name: "النموذج الثاني (مصفوفة الجودة الأكاديمية المتوازنة - ABSCM)",
+                        focus: "التوازن بين الاستدامة المالية والجودة الأكاديمية ورضا أولياء الأمور والامتثال التنظيمي.",
+                        allocation: { Financial: 30, Academic: 40, Market: 20, Strategic: 10 },
+                        pros: ["يضمن عدم التركيز على الربح على حساب الجودة الأكاديمية وسمعة المدرسة.", "ملاءمة ممتازة للقطاع: يركز على جودة المخرجات (40%).", "مرونة عالية في تعديل الأوزان حسب احتياجات الاعتماد."],
+                        cons: ["صعوبة قياس 'النتائج الأكاديمية' بشكل كمي دقيق وموضوعي.", "يتطلب نظام تقييم داخلي وخارجي قوي جداً.", "تشتيت تركيز المدير بين أهداف متباينة."],
+                        structure: `
+                            <p class="font-semibold text-teal-800">توزيع الأوزان:</p>
+                            <ul class="list-disc pr-5 text-sm space-y-1">
+                                <li><strong>30%</strong>: مالي، <strong>40%</strong>: أكاديمي/جودة، <strong>20%</strong>: السوق/نمو، <strong>10%</strong>: استراتيجي/امتثال.</li>
+                                <li>يجب إدراج شرط "لا مكافأة دون تحقيق الحد الأدنى لتقييم ETEC".</li>
+                            </ul>
+                        `,
+                        kpi_weights: {
+                            title: 'تحديد الوزن الأمثل للـ KPIs الداخلية (مثال):',
+                            headers: ['المحور الرئيسي (الوزن من 100%)', 'المؤشر (KPI)', 'الوزن الداخلي الموصى به (من وزن المحور)'],
+                            rows: [
+                                { axis: 'المالي (30%)', data: [
+                                    { kpi: 'هامش الربح التشغيلي', weight: '50%' },
+                                    { kpi: 'تكلفة الطالب الواحد', weight: '50%' }
+                                ]},
+                                { axis: 'الأكاديمي والجودة (40%)', data: [
+                                    { kpi: 'معدل إنجاز الطالب في الاختبارات الوطنية', weight: '50%' },
+                                    { kpi: 'معدل استبقاء المعلمين المؤهلين', weight: '30%' },
+                                    { kpi: 'حالة الاعتماد الأكاديمي', weight: '20%' }
+                                ]}
+                            ]
+                        }
+                    },
+                    3: { // Relative for Education
+                        name: "النموذج الثالث (الأداء النسبي ونمو التسجيل المشروط)",
+                        focus: "التفوق على المدارس المنافسة في جودة المخرجات ونمو التسجيل، مع مكافآت مشروطة لأهداف توسعية.",
+                        allocation: { Internal: 50, Relative: 50 },
+                        pros: ["يحفز المدير التنفيذي على التفوق على المدارس المنافسة في جذب الطلاب.", "المكافآت المشروطة تضمن التركيز على التوسعات الكبرى (مثل فتح فرع جديد).", "يعزل تأثير تراجع السوق التعليمي العام."],
+                        cons: ["صعوبة الحصول على بيانات منافسة دقيقة (خاصة معدلات نجاح الطلاب).", "قد يشجع على قبول طلاب أقل كفاءة لزيادة معدل التسجيل السريع.", "يتطلب تحديد مجموعة نظراء (Peer Group) بعناية فائقة."],
+                        structure: `
+                            <p class="font-semibold text-orange-800">آلية العمل (الأداء المزدوج):</p>
+                            <ul class="list-disc pr-5 text-sm space-y-1">
+                                <li>صرف المكافأة مربوط بشرطين: تحقيق حد أدنى داخلي (مثل 95% من ميزانية التشغيل) والأداء النسبي (أفضل 50% من المدارس المنافسة في نمو التسجيل).</li>
+                                <li>تُمنح مكافآت مشروطة لأهداف استراتيجية فارقة (كالحصول على اعتماد دولي صعب).</li>
+                            </ul>
+                        `,
+                        kpi_weights: null
+                    },
+                    4: { // Compound for Education
+                        name: "النموذج المُركب (EVA + ABSCM الأكاديمي)",
+                        focus: "التوازن الأمثل بين الاستدامة المالية (EVA) ومتطلبات الجودة الأكاديمية والامتثال (ABSCM).",
+                        allocation: { EVA: 40, ABSCM_Academic: 35, ABSCM_Market: 15, ABSCM_Compliance: 10 },
+                        pros: ["يجمع بين قياس القيمة المالية (40%) والنتائج الأكاديمية (35%)، وهو الأفضل للشركات التعليمية.", "شرط التصفية يضمن الالتزام بمعايير الاعتماد والامتثال لـ ETEC (الأولوية القصوى).", "نظام التأجيل (Deferred Bonus) يربط المدير بالنتائج الأكاديمية التي تظهر على المدى الطويل."],
+                        cons: ["التعقيد الأعلى، حيث يوازن بين معادلة مالية صعبة (EVA) وأوزان أكاديمية معقدة (ABSCM).", "الخطر الأكبر هو أن يؤدي شرط التصفية إلى عدم حصول المدير على أي مكافأة."],
+                        structure: `
+                            <p class="font-semibold text-blue-800">هيكل المكافأة:</p>
+                            <ul class="list-disc pr-5 text-sm space-y-1">
+                                <li><strong>40%</strong>: حافز الاستدامة المالية (EVA).</li>
+                                <li><strong>60%</strong>: حافز الأداء الأكاديمي والاستراتيجي (ABSCM).</li>
+                                <li><strong>شرط التصفية:</strong> يصفر مكافأة ABSCM في حال الإخفاق في الحفاظ على الاعتماد أو عدم الامتثال لـ ETEC.</li>
+                            </ul>
+                        `,
+                        kpi_weights: {
+                            title: 'تحديد الوزن الأمثل للـ KPIs الداخلية (مثال للقسم الثاني 60%):',
+                            headers: ['المحور الفرعي (الوزن من 60%)', 'المؤشر (KPI)', 'الوزن الداخلي الموصى به'],
+                            rows: [
+                                { axis: 'أ. النتائج الأكاديمية (35%)', data: [
+                                    { kpi: 'معدل النجاح في الاختبارات الوطنية', weight: '60%' },
+                                    { kpi: 'معدل استبقاء الكفاءات التعليمية', weight: '40%' }
+                                ]},
+                                { axis: 'ب. السوق والنمو (15%)', data: [
+                                    { kpi: 'مؤشر رضا أولياء الأمور (PSI)', weight: '50%' },
+                                    { kpi: 'نمو التسجيل الصافي', weight: '50%' }
+                                ]}
+                            ]
+                        }
+                    }
+                }
+            }
+        };
+
+        // Helper function to format numbers with commas
+        const formatNumber = (num) => {
+            if (num === null || num === undefined || isNaN(num)) return '0';
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        };
+
+        // --- DYNAMIC RENDERING FUNCTIONS ---
+        
+        // Function to dynamically render KPI section based on selected sector
+        const renderKPIs = (sector) => {
+            const container = document.getElementById('kpiContainer');
+            const sectorNameElement = document.getElementById('currentSectorName');
+            const sectorNameAIElement = document.getElementById('currentSectorNameAI');
+            const usageSectorNameElement = document.getElementById('usageSectorName');
+            const benchmarkTextElement = document.getElementById('benchmarkText'); // NEW
+            const sectorDataKpis = sectorData[sector].kpis;
+            
+            const name = sectorData[sector].name;
+            sectorNameElement.textContent = name;
+            sectorNameAIElement.textContent = name;
+            usageSectorNameElement.textContent = name; // Update usage section name
+            
+            // NEW: Update Benchmark Text
+            const benchmark = salaryBenchmarks[sector];
+            benchmarkTextElement.innerHTML = `في قطاع ${name}، يبلغ متوسط الراتب الأساسي الشهري للمدير التنفيذي (CEO) حوالي <strong>${benchmark}</strong>.`;
+
+            container.innerHTML = sectorDataKpis.map(area => `
+                <div class="p-4 bg-white rounded-lg shadow border border-indigo-100">
+                    <h3 class="font-bold text-${area.iconColor} mb-2 border-b pb-1">${area.title}</h3>
+                    <ul class="list-disc pr-5 text-sm space-y-1 text-gray-700">
+                        ${area.items.map(item => `<li>${item}</li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+        };
+
+        // Function to dynamically render model card HTML
+        const renderModelCard = (modelId, model) => {
+            const chartId = `chart${modelId}`;
+            
+            // Generate the KPI Weighting Table HTML if data exists
+            let kpiWeightTableHTML = '';
+            if (model.kpi_weights) {
+                const rowsHTML = model.kpi_weights.rows.map(row => {
+                    const firstRowData = row.data[0];
+                    const remainingRowsData = row.data.slice(1);
+                    
+                    const tableColor = modelId === 4 ? 'blue' : 'teal';
+                    
+                    let html = `
+                        <tr>
+                            <td class="p-1 border border-teal-300 font-semibold align-top" rowspan="${row.data.length}">${row.axis}</td>
+                            <td class="p-1 border border-teal-300">${firstRowData.kpi}</td>
+                            <td class="p-1 border border-teal-300">${firstRowData.weight}</td>
+                        </tr>
+                    `;
+                    remainingRowsData.forEach(data => {
+                        html += `
+                            <tr>
+                                <td class="p-1 border border-teal-300">${data.kpi}</td>
+                                <td class="p-1 border border-teal-300">${data.weight}</td>
+                            </tr>
+                        `;
+                    });
+                    return html;
+                }).join('');
+                
+                // Use the correct table color based on the model ID for the table styling
+                const tableColorClass = modelId === 4 ? 'blue' : 'teal'; 
+                
+                kpiWeightTableHTML = `
+                    <div class="mt-4 p-3 bg-${tableColorClass}-100 rounded-lg">
+                        <h5 class="font-bold text-${tableColorClass}-900 mb-2">${model.kpi_weights.title}</h5>
+                        <table class="w-full text-xs text-right border-collapse">
+                            <thead>
+                                <tr class="bg-${tableColorClass}-200">
+                                    <th class="p-1 border border-${tableColorClass}-300">${model.kpi_weights.headers[0]}</th>
+                                    <th class="p-1 border border-${tableColorClass}-300">${model.kpi_weights.headers[1]}</th>
+                                    <th class="p-1 border border-${tableColorClass}-300">${model.kpi_weights.headers[2]}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rowsHTML}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            // Determine border color based on model type
+            let borderColor = '';
+            let headerColor = '';
+            let bgColor = '';
+            if (modelId === 1) { borderColor = 'purple-500'; headerColor = 'purple-700'; bgColor = 'purple-50'; }
+            else if (modelId === 2) { borderColor = 'teal-500'; headerColor = 'teal-700'; bgColor = 'teal-50'; }
+            else if (modelId === 3) { borderColor = 'orange-500'; headerColor = 'orange-700'; bgColor = 'orange-50'; }
+            else if (modelId === 4) { borderColor = 'blue-500'; headerColor = 'blue-700'; bgColor = 'blue-50'; }
+
+            // Construct the main card HTML
+            return `
+                <div id="modelCard${modelId}" data-model-id="${modelId}" class="card p-5 border-r-4 border-${borderColor} ${modelId === selectedModelId ? 'selected' : ''}" onclick="handleModelSelection(${modelId})">
+                    <h3 class="text-xl font-bold text-${headerColor} mb-3 flex items-center">
+                        ${modelId === 1 ? '💰' : modelId === 2 ? '⚖️' : modelId === 3 ? '📈' : '複合'} ${model.name.split('(')[0].trim()} (${model.name.split('(')[1].replace(')', '')})
+                    </h3>
+                    <p class="text-sm text-gray-500 mb-4">${model.focus.split(',')[0].trim()}.</p>
+
+                    <div class="p-3 mb-4 bg-${bgColor} rounded-lg">
+                        <h4 class="font-semibold text-${headerColor} mb-2">محاكاة هيكل المكافأة:</h4>
+                        <p class="text-sm">
+                            <span class="font-bold text-lg" id="bonusValue${modelId}">0</span> ريال
+                        </p>
+                        <p class="text-xs text-gray-600">
+                            <span class="font-semibold">توزيع الأوزان:</span> ${modelId === 1 ? '60% صرف فوري، 40% مؤجل' : modelId === 3 ? 'مربوط بأداء داخلي ونسبي' : 'توزيع متوازن على المحاور'}.
+                        </p>
+                        <canvas id="${chartId}" height="100"></canvas>
+                    </div>
+
+                    <details class="text-gray-700 mt-2">
+                        <summary class="font-semibold cursor-pointer text-${headerColor} hover:text-${headerColor}">تفاصيل النموذج والمزايا/العيوب</summary>
+                        
+                        ${kpiWeightTableHTML}
+                        
+                        <div class="mt-2 text-sm space-y-3">
+                            <h5 class="font-bold mt-2">آلية الحساب:</h5>
+                            ${model.structure}
+                            
+                            <h5 class="font-bold mt-2">المزايا (Pros):</h5>
+                            <ul class="list-none space-y-1 pro-list text-green-700">
+                                ${model.pros.map(p => `<li>${p}</li>`).join('')}
+                            </ul>
+                            <h5 class="font-bold mt-2">العيوب (Cons):</h5>
+                            <ul class="list-none space-y-1 con-list text-red-700">
+                                ${model.cons.map(c => `<li>${c}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </details>
+                </div>
+            `;
+        };
+        
+        // Function to dynamically render all model cards
+        const renderModels = (sector) => {
+            const container = document.getElementById('modelCardsContainer');
+            const models = sectorData[sector].models;
+            
+            // Clear and destroy old charts before generating new HTML content
+            // We destroy only the model charts here (chart1-4)
+            for (let i = 1; i <= 4; i++) {
+                const id = `chart${i}`;
+                if (charts[id]) {
+                    charts[id].destroy();
+                    delete charts[id];
+                }
+            }
+            
+            container.innerHTML = Object.keys(models).map(id => renderModelCard(parseInt(id), models[id])).join('');
+
+            // Re-select the currently selected model to ensure proper styling
+            const initialCard = document.getElementById(`modelCard${selectedModelId}`);
+            if (initialCard) {
+                // Ensure only the selected one is highlighted
+                document.querySelectorAll('[data-model-id]').forEach(card => card.classList.remove('selected'));
+                initialCard.classList.add('selected');
+            } else {
+                 // Reset selection if the default model doesn't exist for the new sector configuration
+                 selectedModelId = 1; 
+                 document.getElementById(`modelCard1`)?.classList.add('selected');
+            }
+
+            // Recalculate and update all charts for the new model weights/allocations
+            updateCalculations();
+            renderUsageChart(); // Also render the usage chart on model render
+        };
+        
+        // --- PUBLIC FUNCTIONS (Moved to Global Scope for HTML/onload calls) ---
+
+        // Function to handle model card selection
+        function handleModelSelection(modelId) {
+            selectedModelId = modelId;
+            // Remove 'selected' class from all cards
+            document.querySelectorAll('[data-model-id]').forEach(card => {
+                card.classList.remove('selected');
+            });
+            // Add 'selected' class to the clicked card
+            const selectedCard = document.getElementById(`modelCard${modelId}`);
+            selectedCard?.classList.add('selected');
+            
+            // Update output message for Gemini
+            const outputMessageElement = document.getElementById('outputMessage');
+            const model = sectorData[selectedSector].models[modelId];
+
+            if (outputMessageElement && model) {
+                 outputMessageElement.innerHTML = `تم اختيار <strong>${model.name}</strong>. انقر على زر "احصل على توصيات استراتيجية" للحصول على تحليل فوري.`;
+            } else {
+                console.error("Error: outputMessage element or model data not found during model selection.");
+            }
+        }
+
+        // Function to switch sectors
+        function switchSector() {
+            const selector = document.getElementById('sectorSelector');
+            selectedSector = selector.value;
+            renderKPIs(selectedSector);
+            renderModels(selectedSector);
+            // renderUsageChart is called inside renderModels
+        }
+
+        // --- CHART & CALCULATION LOGIC ---
+
+        // Function to initialize or update a PIE chart
+        const initOrUpdateChart = (id, data, labels, colors) => {
+            const ctx = document.getElementById(id)?.getContext('2d');
+            if (!ctx) return;
+
+            if (charts[id]) {
+                charts[id].data.datasets[0].data = data;
+                charts[id].data.labels = labels;
+                charts[id].data.datasets[0].backgroundColor = colors;
+                charts[id].update();
+            } else {
+                // Destroy previous chart instance if it exists to prevent overlap/errors
+                if (charts[id]) {
+                    charts[id].destroy();
+                }
+
+                charts[id] = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: colors,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    font: { family: 'Inter', size: 10 }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) { label += ': '; }
+                                        if (context.parsed !== null) { label += formatNumber(context.parsed) + ' ريال'; }
+                                        return label;
+                                    }
+                                },
+                                titleFont: { family: 'Inter' },
+                                bodyFont: { family: 'Inter' },
+                                rtl: true 
+                            }
+                        }
+                    }
+                });
+            }
+        };
+
+        // Function to initialize or update the USAGE (Bar) chart
+        const renderUsageChart = () => {
+            const usage = modelUsageData[selectedSector];
+            const ctx = document.getElementById('usageChart')?.getContext('2d');
+            if (!ctx) return;
+            
+            const chartId = 'usageChart';
+
+            if (charts[chartId]) {
+                charts[chartId].data.datasets[0].data = usage.usage;
+                charts[chartId].data.datasets[1].data = usage.success;
+                charts[chartId].data.labels = usage.labels;
+                charts[chartId].data.datasets[0].label = `نسبة الاستخدام في قطاع ${usage.name}`;
+                charts[chartId].update();
+            } else {
+                if (charts[chartId]) {
+                    charts[chartId].destroy();
+                }
+
+                charts[chartId] = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: usage.labels,
+                        datasets: [{
+                            label: 'نسبة الاستخدام (%)',
+                            data: usage.usage,
+                            backgroundColor: '#3b82f6', // Blue
+                            borderColor: '#2563eb',
+                            borderWidth: 1,
+                        },
+                        {
+                            label: 'نسبة النجاح الافتراضية (%)',
+                            data: usage.success,
+                            backgroundColor: '#10b981', // Green
+                            borderColor: '#059669',
+                            borderWidth: 1,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'x', 
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => `${context.dataset.label}: ${context.parsed.y}%`,
+                                },
+                                rtl: true 
+                            },
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    font: { family: 'Inter' }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                title: { display: true, text: 'النسبة المئوية (%)' },
+                                ticks: { callback: (value) => `${value}%` }
+                            },
+                            x: {
+                                ticks: { font: { family: 'Inter', size: 10 } }
+                            }
+                        }
+                    }
+                });
+            }
+        };
+
+
+        // Main calculation and update function
+        const updateCalculations = () => {
+            const basicSalaryInput = document.getElementById('basicSalary');
+            const multiplierInput = document.getElementById('multiplier');
+
+            const basicSalary = parseFloat(basicSalaryInput.value) || 0;
+            const multiplier = parseFloat(multiplierInput.value) || 0;
+
+            const safeMultiplier = Math.max(1, Math.min(10, multiplier));
+            multiplierInput.value = safeMultiplier; 
+
+            // 1. Calculate Allowances (Annualized)
+            const annualBasicSalary = basicSalary * 12;
+            const housingAllowance = annualBasicSalary * 0.25; 
+            const transportAllowance = annualBasicSalary * 0.10; 
+            const targetAnnualBonus = basicSalary * safeMultiplier;
+            currentTargetBonus = targetAnnualBonus; 
+
+            // 2. Update UI (Allowances and Target Bonus)
+            document.getElementById('housingAllowance').textContent = formatNumber(Math.round(housingAllowance));
+            document.getElementById('transportAllowance').textContent = formatNumber(Math.round(transportAllowance));
+            document.getElementById('targetAnnualBonus').textContent = formatNumber(Math.round(targetAnnualBonus));
+            
+            // Update bonus values in model cards
+            document.getElementById('bonusValue1').textContent = formatNumber(Math.round(targetAnnualBonus));
+            document.getElementById('bonusValue2').textContent = formatNumber(Math.round(targetAnnualBonus));
+            document.getElementById('bonusValue3').textContent = formatNumber(Math.round(targetAnnualBonus));
+            document.getElementById('bonusValue4').textContent = formatNumber(Math.round(targetAnnualBonus));
+
+
+            // 3. Update Model Charts (Allocation Simulation)
+            const currentModels = sectorData[selectedSector].models;
+            
+            // --- Model 1: EVA-Based Incentive ---
+            const m1 = currentModels[1].allocation;
+            const evaCash = targetAnnualBonus * (m1.Cash / 100);
+            const evaDeferred = targetAnnualBonus * (m1.Deferred / 100);
+            initOrUpdateChart('chart1', 
+                [evaCash, evaDeferred], 
+                ['صرف نقدي فوري', 'مكافأة مُؤجلة'], 
+                ['#a855f7', '#d8b4fe']
+            );
+
+            // --- Model 2: ABSCM ---
+            const m2 = currentModels[2].allocation;
+            
+            // Get data points and labels dynamically
+            const data2 = [];
+            const labels2 = [];
+            let colors2 = ['#14b8a6', '#5eead4', '#99f6e4', '#ccfbf1'];
+            
+            // Order is assumed: Financial, then Primary Axis, then Market, then Strategic/Compliance
+            data2.push(targetAnnualBonus * (m2.Financial / 100));
+            labels2.push(`مالي (${m2.Financial}%)`);
+            
+            if (m2.Operational) {
+                data2.push(targetAnnualBonus * (m2.Operational / 100));
+                labels2.push(`تشغيلي (${m2.Operational}%)`);
+            } else if (m2.Academic) {
+                data2.push(targetAnnualBonus * (m2.Academic / 100));
+                labels2.push(`أكاديمي/جودة (${m2.Academic}%)`);
+            }
+
+            if (m2.Market) {
+                data2.push(targetAnnualBonus * (m2.Market / 100));
+                labels2.push(`السوق والعملاء (${m2.Market}%)`);
+            }
+            
+            if (m2.Strategic) {
+                data2.push(targetAnnualBonus * (m2.Strategic / 100));
+                labels2.push(`استراتيجي وتطوير (${m2.Strategic}%)`);
+            } else if (m2.Compliance) {
+                data2.push(targetAnnualBonus * (m2.Compliance / 100));
+                labels2.push(`استراتيجي/امتثال (${m2.Compliance}%)`);
+            }
+
+            initOrUpdateChart('chart2', data2, labels2, colors2);
+
+            // --- Model 3: Relative Performance ---
+            const relInternal = targetAnnualBonus * 0.50;
+            const relRelative = targetAnnualBonus * 0.50;
+            initOrUpdateChart('chart3', 
+                [relInternal, relRelative], 
+                ['أداء داخلي (50%)', 'أداء نسبي ومشروط (50%)'], 
+                ['#f97316', '#fdba74']
+            );
+
+            // --- Model 4: Compound Model (EVA + ABSCM) ---
+            const m4 = currentModels[4].allocation;
+            
+            const data4 = [];
+            const labels4 = [];
+            let colors4 = ['#3b82f6', '#93c5fd', '#dbeafe', '#eff6ff'];
+
+            // 1. EVA
+            data4.push(targetAnnualBonus * (m4.EVA / 100));
+            labels4.push(`I. كفاءة مالية (EVA - ${m4.EVA}%)`);
+
+            // 2. Primary ABSCM (Ops/Academic)
+            if (m4.ABSCM_Ops) {
+                data4.push(targetAnnualBonus * (m4.ABSCM_Ops / 100));
+                labels4.push(`II-أ. التشغيل والكفاءة (${m4.ABSCM_Ops}%)`);
+            } else if (m4.ABSCM_Academic) {
+                data4.push(targetAnnualBonus * (m4.ABSCM_Academic / 100));
+                labels4.push(`II-أ. النتائج الأكاديمية (${m4.ABSCM_Academic}%)`);
+            }
+
+            // 3. Secondary ABSCM (Quality/Market)
+            if (m4.ABSCM_Quality) {
+                data4.push(targetAnnualBonus * (m4.ABSCM_Quality / 100));
+                labels4.push(`II-ب. الجودة والسلامة (${m4.ABSCM_Quality}%)`);
+            } else if (m4.ABSCM_Market) {
+                data4.push(targetAnnualBonus * (m4.ABSCM_Market / 100));
+                labels4.push(`II-ب. السوق والنمو (${m4.ABSCM_Market}%)`);
+            }
+            
+            // 4. Tertiary ABSCM (Growth/Compliance)
+            if (m4.ABSCM_Growth) {
+                data4.push(targetAnnualBonus * (m4.ABSCM_Growth / 100));
+                labels4.push(`II-ج. السوق والنمو (${m4.ABSCM_Growth}%)`);
+            } else if (m4.ABSCM_Compliance) {
+                data4.push(targetAnnualBonus * (m4.ABSCM_Compliance / 100));
+                labels4.push(`II-ج. الامتثال (${m4.ABSCM_Compliance}%)`);
+            }
+
+            initOrUpdateChart('chart4', data4, labels4, colors4);
+        };
+        
+        // --- Gemini LLM Integration ---
+
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i < maxRetries - 1) {
+                        const delay = Math.pow(2, i) * 1000;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    } else {
+                        throw error;
+                    }
+                }
+            }
+        }
+        
+        async function getStrategicRecommendations() {
+            const outputDiv = document.getElementById('recommendationOutput');
+            const outputMessageElement = document.getElementById('outputMessage');
+            const button = document.getElementById('recommendationButton');
+            const spinner = document.getElementById('loadingSpinner');
+
+            if (currentTargetBonus === 0) {
+                 if (outputMessageElement) outputMessageElement.innerHTML = '<strong class="text-red-600">خطأ:</strong> الرجاء إدخال الراتب الأساسي وعامل الحافز أولاً.';
+                return;
+            }
+
+            const model = sectorData[selectedSector].models[selectedModelId];
+            if (!model) {
+                 if (outputMessageElement) outputMessageElement.innerHTML = '<strong class="text-red-600">خطأ:</strong> الرجاء اختيار نموذج حوافز من القائمة أعلاه.';
+                return;
+            }
+
+            // UI Feedback (Loading)
+             if (outputMessageElement) outputMessageElement.innerHTML = `<p class="text-center text-red-600 font-semibold">جاري تحليل النموذج وتوليد التوصيات الاستراتيجية لقطاع ${sectorData[selectedSector].name}...</p>`;
+            button.disabled = true;
+            spinner.classList.remove('hidden');
+
+            const sectorName = sectorData[selectedSector].name;
+            const systemPrompt = `أنت مستشار مالي واستراتيجي رفيع المستوى متخصص في تعويضات المديرين التنفيذيين وهياكل الحوافز لشركات ${sectorName} في المملكة العربية السعودية. مهمتك هي تحليل نموذج الحافز المختار والقيمة المستهدفة، ثم تقديم توصية استراتيجية ذات صلة، وتحديد مؤشري أداء رئيسيين (KPIs) عاليي المخاطر يجب مراقبتهما. قم بالرد بتنسيق Markdown عربي واضح وموجز.`;
+            
+            const userQuery = `الرجاء تحليل النموذج التالي وتقديم توصية. تم اختيار "${model.name}" بحافز سنوي مستهدف قدره ${formatNumber(currentTargetBonus)} ريال. يركز هذا النموذج على: ${model.focus}. ما هي التوصيات الاستراتيجية التي يجب أن يقدمها مجلس الإدارة للمدير التنفيذي لضمان النجاح والمواءمة مع هذا النموذج؟ وما هي أهم مؤشرات الأداء عالية المخاطر التي يجب مراقبتها؟`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+            
+            try {
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (text) {
+                    // Convert basic markdown to HTML for presentation
+                    let htmlText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                    htmlText = htmlText.replace(/\n\n/g, '<p class="mt-4"></p>');
+                    htmlText = htmlText.replace(/\n/g, '<br>');
+
+                    if (outputMessageElement) {
+                        outputMessageElement.innerHTML = `<h4 class="text-xl font-bold mb-3 text-red-700">تحليل وتوصيات نموذج Gemini لقطاع ${sectorName}:</h4>${htmlText}`;
+                    }
+                } else {
+                    if (outputMessageElement) outputMessageElement.innerHTML = '<strong class="text-red-600">خطأ في الاستجابة:</strong> لم يتمكن الذكاء الاصطناعي من توليد توصيات. الرجاء المحاولة مرة أخرى.';
+                }
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                if (outputMessageElement) outputMessageElement.innerHTML = '<strong class="text-red-600">فشل في الاتصال:</strong> حدث خطأ أثناء الاتصال بخدمة الذكاء الاصطناعي. الرجاء التأكد من الاتصال بالإنترنت.';
+            } finally {
+                // UI Feedback (Finished)
+                button.disabled = false;
+                spinner.classList.add('hidden');
+            }
+        }
+
+        // --- Initialization ---
+        window.onload = () => {
+             // Initialize default sector views
+             renderKPIs(selectedSector);
+             renderModels(selectedSector);
+             // Ensure the default model is visually selected
+             handleModelSelection(selectedModelId);
+        };
+
+    </script>
+</body>
+</html>
